@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sibi Moto - Gestionale PRO v4</title>
+    <title>Sibi Moto - Gestionale PRO v5</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -15,40 +15,38 @@
         .header { text-align: center; margin-bottom: 20px; }
         .logo { max-width: 150px; filter: drop-shadow(0 0 8px rgba(255,255,255,0.1)); }
 
-        /* Form Brand 10 Colori */
+        /* Form Brand */
         .new-brand-form { background: var(--card); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--accent); }
         .color-inputs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
         .color-inputs input { background: #0f172a; color: white; border: 1px solid var(--gray); padding: 6px; border-radius: 4px; width: 100%; box-sizing: border-box; font-size: 11px; }
 
         /* Card Brand */
         .brand-card { background: #111827; border-radius: 10px; padding: 15px; margin-bottom: 20px; border: 1px solid var(--gray); }
-        .brand-name { font-size: 1.4em; font-weight: bold; color: var(--accent); margin-bottom: 15px; display: block; text-shadow: 2px 2px 4px black; text-transform: uppercase; }
+        .brand-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .brand-name { font-size: 1.4em; font-weight: bold; color: var(--accent); text-shadow: 2px 2px 4px black; text-transform: uppercase; }
 
-        /* Righe Colori Minimal */
+        /* Righe Colori */
         .color-row { background: #1e293b; margin-bottom: 6px; padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; display: flex; align-items: center; gap: 15px; }
         .color-title { font-weight: bold; color: #94a3b8; min-width: 180px; text-transform: uppercase; font-size: 0.75em; text-shadow: 1px 1px 2px black; }
         
-        /* Griglia Taglie */
         .sizes-grid { display: flex; gap: 8px; flex-wrap: wrap; flex-grow: 1; }
         .size-box { display: flex; flex-direction: column; align-items: center; background: #0f172a; padding: 6px; border-radius: 6px; border: 1px solid #334155; min-width: 60px; }
         
-        /* Bollini Taglie Centrati con Ombra */
-        .badge { 
-            display: flex; align-items: center; justify-content: center; 
-            width: 28px; height: 28px; border-radius: 50%; 
-            font-size: 10px; font-weight: bold; color: white; 
-            margin-bottom: 4px; text-shadow: 1px 1px 2px black; 
-        }
+        .badge { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 10px; font-weight: bold; color: white; margin-bottom: 4px; text-shadow: 1px 1px 2px black; }
         .bg-xxl { background: #e11d48; } .bg-xl { background: #f59e0b; } .bg-l { background: #d946ef; }
         .bg-m { background: #10b981; } .bg-s { background: #3b82f6; } .bg-xs { background: #6366f1; } .bg-nd { background: #64748b; }
 
         .qty { font-size: 1.2em; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px black; margin-bottom: 4px; }
         
-        /* Bottoni Azione Mini */
         .actions { display: flex; gap: 6px; }
         button { cursor: pointer; border: none; border-radius: 4px; font-weight: bold; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
         .btn-minus { background: var(--danger); color: white; width: 24px; height: 24px; font-size: 14px; box-shadow: 1px 1px 2px black; }
         .btn-plus { background: var(--success); color: white; width: 24px; height: 24px; font-size: 14px; box-shadow: 1px 1px 2px black; }
+        
+        /* Bottone Aggiungi Colore nel Brand */
+        .btn-add-color { background: var(--gray); color: white; padding: 5px 10px; font-size: 11px; border: 1px solid var(--accent); }
+        .btn-add-color:hover { background: var(--accent); color: #000; }
+
         .btn-create { background: var(--accent); color: #0f172a; padding: 10px; width: 100%; margin-top: 12px; font-size: 13px; }
 
         @media (max-width: 768px) { .color-inputs { grid-template-columns: repeat(2, 1fr); } .color-row { flex-direction: column; align-items: flex-start; } }
@@ -62,6 +60,7 @@
     </div>
 
     <div class="new-brand-form">
+        <h3>➕ Crea Nuovo Brand</h3>
         <input type="text" id="brand-name-input" placeholder="Nome Brand..." style="width: 100%; padding: 10px; background: #0f172a; color: white; border: 1px solid var(--gray); border-radius: 6px;">
         <div class="color-inputs">
             <input type="text" class="c-input" placeholder="Col 1"><input type="text" class="c-input" placeholder="Col 2">
@@ -79,12 +78,10 @@
 </div>
 
 <script>
-    // Configurazione Supabase
     const SUPABASE_URL = 'https://hhmwiroackoaftvzwryc.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_RdBsT7CLoyZ1OaUjhRj4gg_tbaIXIaI'; 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Ordine rigoroso delle taglie (come richiesto in foto)
     const TAGLIE_INFO = [
         {t: "XXL", c: "bg-xxl"}, {t: "XL", c: "bg-xl"}, {t: "L", c: "bg-l"},
         {t: "M", c: "bg-m"}, {t: "S", c: "bg-s"}, {t: "XS", c: "bg-xs"}, {t: "ND", c: "bg-nd"}
@@ -94,7 +91,6 @@
         const { data, error } = await supabaseClient.from('inventario').select('*');
         if (error) return;
 
-        // Raggruppiamo i dati per Brand e Colore
         const tree = {};
         data.forEach(item => {
             const col = item.colore || 'Unico';
@@ -109,7 +105,6 @@
         const container = document.getElementById('brands-container');
         container.innerHTML = '';
 
-        // Ordine alfabetico dei brand
         const sortedBrands = Object.keys(tree).sort();
 
         sortedBrands.forEach(brand => {
@@ -117,7 +112,6 @@
             card.className = 'brand-card';
 
             let colorsHtml = '';
-            // Ordine alfabetico dei colori
             const sortedColors = Object.keys(tree[brand]).sort();
 
             sortedColors.forEach(color => {
@@ -143,16 +137,32 @@
                 `;
             });
 
-            card.innerHTML = `<div class="brand-name">${brand}</div>${colorsHtml}`;
+            card.innerHTML = `
+                <div class="brand-header">
+                    <div class="brand-name">${brand}</div>
+                    <button class="btn-add-color" onclick="promptAddColor('${brand}')">🎨 + COLORE</button>
+                </div>
+                ${colorsHtml}
+            `;
             container.appendChild(card);
         });
+    }
+
+    async function promptAddColor(brand) {
+        const newColor = prompt(`Aggiungi un nuovo colore per il brand ${brand}:`);
+        if (newColor && newColor.trim() !== "") {
+            // Inizializza il nuovo colore con taglia ND a zero
+            await actionQty(brand, newColor.trim(), "ND", 0, 0);
+            alert(`Colore "${newColor}" aggiunto a ${brand}`);
+        }
     }
 
     async function actionQty(brand, colore, taglia, current, change) {
         const { data: exist } = await supabaseClient.from('inventario').select('id').eq('brand', brand).eq('colore', colore).eq('taglia', taglia).single();
         if (exist) {
             await supabaseClient.from('inventario').update({ quantita: current + change }).eq('id', exist.id);
-        } else if (change > 0) {
+        } else {
+            // Se non esiste (nuovo colore o taglia), lo inserisce
             await supabaseClient.from('inventario').insert([{ brand, colore, taglia, quantita: change }]);
         }
         loadData();
@@ -173,7 +183,6 @@
         let colors = Array.from(colorInputs).map(i => i.value.trim()).filter(v => v !== "");
         if (colors.length === 0) colors = ["Unico"];
         
-        // Inizializza con taglia ND a zero per ogni colore
         const rows = colors.map(c => ({ brand: name, colore: c, taglia: 'ND', quantita: 0 }));
         await supabaseClient.from('inventario').insert(rows);
         
@@ -183,7 +192,7 @@
     }
 
     loadData();
-    setInterval(loadData, 30000); // Ricarica ogni 30 secondi
+    setInterval(loadData, 30000);
 </script>
 </body>
 </html>
