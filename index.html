@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sibi Moto - Gestionale PRO v4</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --text: #f8fafc;
+            --accent: #38bdf8; --danger: #ef4444; --success: #22c55e; --gray: #475569;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; font-size: 14px; }
+        .container { max-width: 1250px; margin: auto; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .logo { max-width: 150px; filter: drop-shadow(0 0 8px rgba(255,255,255,0.1)); }
+
+        /* Form Brand 10 Colori */
+        .new-brand-form { background: var(--card); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--accent); }
+        .color-inputs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+        .color-inputs input { background: #0f172a; color: white; border: 1px solid var(--gray); padding: 6px; border-radius: 4px; width: 100%; box-sizing: border-box; font-size: 11px; }
+
+        /* Card Brand */
+        .brand-card { background: #111827; border-radius: 10px; padding: 15px; margin-bottom: 20px; border: 1px solid var(--gray); }
+        .brand-name { font-size: 1.4em; font-weight: bold; color: var(--accent); margin-bottom: 15px; display: block; text-shadow: 2px 2px 4px black; text-transform: uppercase; }
+
+        /* Righe Colori Minimal */
+        .color-row { background: #1e293b; margin-bottom: 6px; padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; display: flex; align-items: center; gap: 15px; }
+        .color-title { font-weight: bold; color: #94a3b8; min-width: 180px; text-transform: uppercase; font-size: 0.75em; text-shadow: 1px 1px 2px black; }
+        
+        /* Griglia Taglie */
+        .sizes-grid { display: flex; gap: 8px; flex-wrap: wrap; flex-grow: 1; }
+        .size-box { display: flex; flex-direction: column; align-items: center; background: #0f172a; padding: 6px; border-radius: 6px; border: 1px solid #334155; min-width: 60px; }
+        
+        /* Bollini Taglie Centrati con Ombra */
+        .badge { 
+            display: flex; align-items: center; justify-content: center; 
+            width: 28px; height: 28px; border-radius: 50%; 
+            font-size: 10px; font-weight: bold; color: white; 
+            margin-bottom: 4px; text-shadow: 1px 1px 2px black; 
+        }
+        .bg-xxl { background: #e11d48; } .bg-xl { background: #f59e0b; } .bg-l { background: #d946ef; }
+        .bg-m { background: #10b981; } .bg-s { background: #3b82f6; } .bg-xs { background: #6366f1; } .bg-nd { background: #64748b; }
+
+        .qty { font-size: 1.2em; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px black; margin-bottom: 4px; }
+        
+        /* Bottoni Azione Mini */
+        .actions { display: flex; gap: 6px; }
+        button { cursor: pointer; border: none; border-radius: 4px; font-weight: bold; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .btn-minus { background: var(--danger); color: white; width: 24px; height: 24px; font-size: 14px; box-shadow: 1px 1px 2px black; }
+        .btn-plus { background: var(--success); color: white; width: 24px; height: 24px; font-size: 14px; box-shadow: 1px 1px 2px black; }
+        .btn-create { background: var(--accent); color: #0f172a; padding: 10px; width: 100%; margin-top: 12px; font-size: 13px; }
+
+        @media (max-width: 768px) { .color-inputs { grid-template-columns: repeat(2, 1fr); } .color-row { flex-direction: column; align-items: flex-start; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <img src="https://i.ibb.co/YyYpQ6P/logo.png" alt="Logo" class="logo">
+    </div>
+
+    <div class="new-brand-form">
+        <input type="text" id="brand-name-input" placeholder="Nome Brand..." style="width: 100%; padding: 10px; background: #0f172a; color: white; border: 1px solid var(--gray); border-radius: 6px;">
+        <div class="color-inputs">
+            <input type="text" class="c-input" placeholder="Col 1"><input type="text" class="c-input" placeholder="Col 2">
+            <input type="text" class="c-input" placeholder="Col 3"><input type="text" class="c-input" placeholder="Col 4">
+            <input type="text" class="c-input" placeholder="Col 5"><input type="text" class="c-input" placeholder="Col 6">
+            <input type="text" class="c-input" placeholder="Col 7"><input type="text" class="c-input" placeholder="Col 8">
+            <input type="text" class="c-input" placeholder="Col 9"><input type="text" class="c-input" placeholder="Col 10">
+        </div>
+        <button class="btn-create" onclick="createNewBrand()">SALVA NUOVO BRAND</button>
+    </div>
+
+    <div id="brands-container">
+        <p style="text-align: center;">Caricamento in corso...</p>
+    </div>
+</div>
+
+<script>
+    // Configurazione Supabase
+    const SUPABASE_URL = 'https://hhmwiroackoaftvzwryc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_RdBsT7CLoyZ1OaUjhRj4gg_tbaIXIaI'; 
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Ordine rigoroso delle taglie (come richiesto in foto)
+    const TAGLIE_INFO = [
+        {t: "XXL", c: "bg-xxl"}, {t: "XL", c: "bg-xl"}, {t: "L", c: "bg-l"},
+        {t: "M", c: "bg-m"}, {t: "S", c: "bg-s"}, {t: "XS", c: "bg-xs"}, {t: "ND", c: "bg-nd"}
+    ];
+
+    async function loadData() {
+        const { data, error } = await supabaseClient.from('inventario').select('*');
+        if (error) return;
+
+        // Raggruppiamo i dati per Brand e Colore
+        const tree = {};
+        data.forEach(item => {
+            const col = item.colore || 'Unico';
+            if (!tree[item.brand]) tree[item.brand] = {};
+            if (!tree[item.brand][col]) tree[item.brand][col] = {};
+            tree[item.brand][col][item.taglia] = { qty: item.quantita, id: item.id };
+        });
+        render(tree);
+    }
+
+    function render(tree) {
+        const container = document.getElementById('brands-container');
+        container.innerHTML = '';
+
+        // Ordine alfabetico dei brand
+        const sortedBrands = Object.keys(tree).sort();
+
+        sortedBrands.forEach(brand => {
+            const card = document.createElement('div');
+            card.className = 'brand-card';
+
+            let colorsHtml = '';
+            // Ordine alfabetico dei colori
+            const sortedColors = Object.keys(tree[brand]).sort();
+
+            sortedColors.forEach(color => {
+                colorsHtml += `
+                    <div class="color-row">
+                        <div class="color-title">🎨 ${color}</div>
+                        <div class="sizes-grid">
+                            ${TAGLIE_INFO.map(info => {
+                                const dbItem = tree[brand][color][info.t] || { qty: 0, id: null };
+                                return `
+                                    <div class="size-box">
+                                        <span class="badge ${info.c}">${info.t}</span>
+                                        <span class="qty">${dbItem.qty}</span>
+                                        <div class="actions">
+                                            <button class="btn-minus" onclick="actionQty('${brand}', '${color}', '${info.t}', ${dbItem.qty}, -1)" ${dbItem.qty <= 0 ? 'disabled' : ''}>-</button>
+                                            <button class="btn-plus" onclick="promptAdd('${brand}', '${color}', '${info.t}', ${dbItem.qty})">+</button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            card.innerHTML = `<div class="brand-name">${brand}</div>${colorsHtml}`;
+            container.appendChild(card);
+        });
+    }
+
+    async function actionQty(brand, colore, taglia, current, change) {
+        const { data: exist } = await supabaseClient.from('inventario').select('id').eq('brand', brand).eq('colore', colore).eq('taglia', taglia).single();
+        if (exist) {
+            await supabaseClient.from('inventario').update({ quantita: current + change }).eq('id', exist.id);
+        } else if (change > 0) {
+            await supabaseClient.from('inventario').insert([{ brand, colore, taglia, quantita: change }]);
+        }
+        loadData();
+    }
+
+    function promptAdd(brand, colore, taglia, current) {
+        const val = prompt(`Aggiungi Stock per ${brand} - ${colore} (${taglia}):`, "1");
+        if (val !== null) {
+            const qty = parseInt(val);
+            if (!isNaN(qty) && qty > 0) actionQty(brand, colore, taglia, current, qty);
+        }
+    }
+
+    async function createNewBrand() {
+        const name = document.getElementById('brand-name-input').value.trim();
+        if (!name) return alert("Inserisci il nome del brand!");
+        const colorInputs = document.querySelectorAll('.c-input');
+        let colors = Array.from(colorInputs).map(i => i.value.trim()).filter(v => v !== "");
+        if (colors.length === 0) colors = ["Unico"];
+        
+        // Inizializza con taglia ND a zero per ogni colore
+        const rows = colors.map(c => ({ brand: name, colore: c, taglia: 'ND', quantita: 0 }));
+        await supabaseClient.from('inventario').insert(rows);
+        
+        document.getElementById('brand-name-input').value = '';
+        colorInputs.forEach(i => i.value = '');
+        loadData();
+    }
+
+    loadData();
+    setInterval(loadData, 30000); // Ricarica ogni 30 secondi
+</script>
+</body>
+</html>
